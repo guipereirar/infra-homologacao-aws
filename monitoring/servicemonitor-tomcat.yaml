@@ -1,0 +1,20 @@
+# ServiceMonitor para o Prometheus Operator coletar metricas do Tomcat/API Java
+# quando a aplicacao expuser /actuator/prometheus (Spring Boot Actuator ou JMX Exporter).
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: tomcat-api
+  namespace: homologacao
+  labels:
+    app: tomcat-api
+spec:
+  selector:
+    matchLabels:
+      app: tomcat-api
+  namespaceSelector:
+    matchNames:
+      - homologacao
+  endpoints:
+    - port: http
+      path: /actuator/prometheus
+      interval: 30s
