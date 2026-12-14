@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tomcat-config
+  namespace: homologacao
+data:
+  APP_ENV: "homologacao"
+  # Troque pelo valor do output rds_address apos rodar terraform apply
+  DB_HOST: "SUBSTITUIR_PELO_RDS_ADDRESS"
+  DB_PORT: "5432"
+  DB_NAME: "appdb"
+  JAVA_OPTS: "-Xms256m -Xmx512m"

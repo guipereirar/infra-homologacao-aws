@@ -1,0 +1,48 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tomcat-api
+  namespace: homologacao
+  labels:
+    app: tomcat-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: tomcat-api
+  template:
+    metadata:
+      labels:
+        app: tomcat-api
+    spec:
+      containers:
+        - name: tomcat
+          image: tomcat:10.1-jdk17-temurin-jammy
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: tomcat-config
+            - secretRef:
+                name: postgres-credentials
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          # Como a imagem base do Tomcat sobe sem arquivo .war, a rota "/" retorna 404.
+          # Uso tcpSocket na porta 8080 para validar o container base; quando o .war real entrar,
+          # trocar para httpGet apontando para /actuator/health ou /health.
+          readinessProbe:
+            tcpSocket:
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: 8080
+            initialDelaySeconds: 20
+            periodSeconds: 20
