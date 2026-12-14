@@ -1,0 +1,23 @@
+# Terraform
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+crash.log
+override.tf
+override.tf.json
+
+# Kubernetes secrets locais
+k8s/secret.yaml
+
+# Credenciais e chaves
+*.pem
+*.key
+.env
+.env.*
+
+# Sistema / Editores
+.DS_Store
+Thumbs.db

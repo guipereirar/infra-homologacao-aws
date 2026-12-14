@@ -1,0 +1,8 @@
+# Copie este arquivo para terraform.tfvars antes de rodar terraform plan/apply.
+# Nunca suba terraform.tfvars para o Git.
+
+aws_region   = "us-east-1"
+project_name = "app-homologacao"
+db_name      = "appdb"
+db_username  = "appuser"
+db_password  = "troque-por-uma-senha-forte"
