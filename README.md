@@ -160,6 +160,7 @@ Como o prazo sugerido foi de 4 horas e não havia deploy ao vivo em conta própr
 4. **Probes HTTP e métricas da API Java real:** na imagem base do Tomcat sem `.war` compilado, a rota `/` devolve HTTP 404. Por isso deixei as probes usando `tcpSocket` na porta 8080 para garantir que o container suba sem reiniciar em loop; ao colocar o `.war` da API Java, basta ajustar a probe para `httpGet` (`/actuator/health` ou `/health`) e expor o endpoint `/actuator/prometheus` (ou JMX Exporter) para o `ServiceMonitor`.
 5. **Esteira de CD completa:** o GitHub Actions atual valida sintaxe e formatação (`CI`). Faltou adicionar um workflow de build da imagem Docker com o `.war`, push no ECR e deploy no EKS via autenticação OIDC.
 6. **Alta disponibilidade completa (produção):** em homologação usei 1 NAT Gateway e RDS Single-AZ para economizar; em produção mudaria para 1 NAT Gateway por AZ e `multi_az = true` no RDS.
+7. **Metrics Server para o HPA:** o `HorizontalPodAutoscaler` (`k8s/hpa.yaml`) sobe normalmente, mas no EKS padrão precisa do `metrics-server` instalado no cluster para coletar CPU dos pods e acionar o escalonamento automático.
 
 ---
 
@@ -169,11 +170,16 @@ Estou começando agora em **AWS** e **Terraform** (venho com base maior em Linux
 
 Em vez de gerar tudo sem critério, dividi os pedidos por camadas (rede, EKS, RDS, manifests do Tomcat e observabilidade), pedi arquivos `.tf` planos em vez de vários módulos aninhados para conseguir acompanhar melhor, e **pedi explicitamente para a IA revisar o repositório inteiro e propor melhorias** de segurança, custo e funcionamento, além de me explicar os recursos criados.
 
+Exemplos de prompts que usei:
+- *"Preciso montar um ambiente de homologação na AWS com Terraform, EKS, RDS PostgreSQL, Tomcat e Prometheus/Grafana. Ainda estou começando em AWS e Terraform, então mantenha os arquivos simples e planos para eu conseguir acompanhar."*
+- *"Revise todo o repositório que montamos, aponte o que poderia quebrar se alguém aplicar numa conta AWS real e proponha melhorias de custo, segurança e clareza."*
+
 As principais melhorias que saíram dessa revisão foram:
 
 1. **Adequação de custo para homologação:** usar 1 NAT Gateway único e RDS Single-AZ (`db.t4g.micro`), mantendo 2 subnets públicas e 2 privadas e deixando documentado no README o que mudaria para produção.
 2. **Probes do Tomcat sem `.war`:** na revisão foi apontado que `httpGet` em `/` retornaria HTTP 404 na imagem padrão do Tomcat sem aplicação empacotada, fazendo o pod falhar no healthcheck. Ajustei para `tcpSocket` na porta `8080`, com comentário no `deployment.yaml` indicando onde trocar para `/actuator/health` quando o `.war` existir.
 3. **Credenciais fora do Git:** evitar senhas fixas em código, usando `terraform.tfvars` (no `.gitignore`) e `k8s/secret.example.yaml` com instrução via `kubectl create secret generic`.
 4. **Validação local e no CI:** rodar `terraform fmt -check`, `terraform validate` e checagem de sintaxe YAML via Python (PyYAML) localmente e automatizar essas mesmas validações no GitHub Actions.
+5. **Ajuste de memória da JVM (`JAVA_OPTS`):** reduzir o heap máximo para `-Xms128m -Xmx320m` no `ConfigMap` para deixar folga dentro do limite de `512Mi` do container e evitar `OOMKilled` sob carga.
 
 Vários detalhes mais especificamente ligados a AWS, Terraform e Helm que entraram nessa revisão ainda estão em fase de estudo e consolidação prática para mim. Pelo limite sugerido de 4 horas e para não entregar configurações que não consegui testar ao vivo, itens mais complexos como Ingress com HTTPS/ACM, remote state no S3, External Secrets e pipeline completo de CD com push para o ECR ficaram documentados aqui no README como próximos passos.

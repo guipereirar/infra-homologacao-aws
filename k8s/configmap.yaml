@@ -9,4 +9,4 @@ data:
   DB_HOST: "SUBSTITUIR_PELO_RDS_ADDRESS"
   DB_PORT: "5432"
   DB_NAME: "appdb"
-  JAVA_OPTS: "-Xms256m -Xmx512m"
+  JAVA_OPTS: "-Xms128m -Xmx320m"
